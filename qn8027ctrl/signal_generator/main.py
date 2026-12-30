@@ -37,7 +37,7 @@ app = FastAPI(
 Audio signal generator running on PulseAudio.
 
 Generates **sine**, **triangle**, and **rectangle** waveforms with
-adjustable frequency (20 Hz – 20 kHz) and amplitude.
+adjustable frequency (20 Hz ~ 20 kHz) and amplitude.
 Supports one-shot and looping **frequency sweeps** (linear or logarithmic).
 
 ### Quick start
@@ -79,7 +79,7 @@ class GeneratorStatus(BaseModel):
     running: bool = Field(..., description="True if audio output is active")
     waveform: str = Field(..., description="Active waveform: sine | triangle | rectangle")
     frequency: float = Field(..., description="Current output frequency in Hz (tracks sweep when active)")
-    amplitude: float = Field(..., ge=0.0, le=1.0, description="Output amplitude 0.0 – 1.0")
+    amplitude: float = Field(..., ge=0.0, le=1.0, description="Output amplitude 0.0 to 1.0")
     sample_rate: int = Field(..., description="DAC sample rate in Hz")
     sink: str = Field(..., description="PulseAudio sink in use ('default' = system default)")
     sweep: Optional[SweepStatus] = Field(None, description="Sweep state, null when no sweep is active")
@@ -102,7 +102,7 @@ class Params(BaseModel):
     )
     frequency: Optional[float] = Field(
         None, ge=20, le=20000,
-        description="Output frequency in Hz (20 – 20 000)",
+        description="Output frequency in Hz (20 ~ 20 000)",
     )
     amplitude: Optional[float] = Field(
         None, ge=0.0, le=1.0,
@@ -276,8 +276,8 @@ def list_sinks():
 def index():
     return FileResponse(STATIC_DIR / "index.html")
 
-
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+# We don't service static files at the moment but keep this for later use.
+# app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 # ── Entry point ────────────────────────────────────────────────────────────────
