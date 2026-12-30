@@ -417,4 +417,4 @@ class qn8027:
         self.set_pac(DEFAULT_PA_TARGET)
         self.set_freq(DEFAULT_FREQ)
         self.start_fsm_recalibration()
-        self.set_enable_tx()
+        self.set_enable_tx(False)

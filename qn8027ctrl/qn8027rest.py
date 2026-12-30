@@ -139,7 +139,7 @@ async def set_pa_target(pa_target_value: int):
 
 @app.post("/fmtransmitter/clear_apk")
 async def clear_apk():
-    qn.reset_aud_apk()
+    qn.reset_aud_pk()
 
 @app.get("/fmtransmitter/get_apk")
 async def get_apk():
