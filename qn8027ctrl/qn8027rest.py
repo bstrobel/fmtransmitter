@@ -25,15 +25,18 @@ class FmSettings(BaseModel):
     rds_enabled: bool | None = None
     rds_deviation_code: int | None = Field(default=None, ge=0, le=127)
 
+qn = qn8027.qn8027()
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     try:
+        qn.reset_chip()
+        qn.default_init()
         yield
     finally:
+        qn.reset_chip()
         signal_generator_service.generator.stop()
 
 app = FastAPI(lifespan=lifespan)
-qn = qn8027.qn8027()
 app.mount("/signal-generator", signal_generator_service.app, name="signal-generator")
 
 @app.get("/signal-generator", include_in_schema=False)
