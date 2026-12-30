@@ -28,7 +28,7 @@ from pydantic import BaseModel, Field
 
 from .generator import SignalGenerator
 
-STATIC_DIR = Path(__file__).parent / "static"
+STATIC_DIR = Path(__file__).parent.parent
 
 app = FastAPI(
     title="Signal Generator",
