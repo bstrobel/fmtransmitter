@@ -1,260 +1,1151 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#172a24">
-  <title>FM Transmitter</title>
-  <style>
-    :root {
-      color-scheme: light;
-      --ink: #172a24;
-      --paper: #f1f0e8;
-      --panel: #fffef9;
-      --muted: #737b72;
-      --line: #d9dbd1;
-      --green: #b9ef64;
-      --green-dark: #203b2e;
-      --red: #c84c38;
-      --serif: Georgia, "Times New Roman", serif;
-      --sans: "Trebuchet MS", "Segoe UI", sans-serif;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-width: 320px;
-      min-height: 100vh;
-      background: var(--paper);
-      color: var(--ink);
-      font-family: var(--sans);
-    }
-    button, input { font: inherit; }
-    button { cursor: pointer; }
-    button:focus-visible, input:focus-visible {
-      outline: 3px solid #477b56;
-      outline-offset: 3px;
-    }
-    .topbar {
-      min-height: 76px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 clamp(20px, 5vw, 72px);
-      border-bottom: 1px solid var(--line);
-    }
-    .brand { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 700; }
-    .brand-mark {
-      width: 30px;
-      height: 30px;
-      display: grid;
-      place-items: center;
-      border-radius: 50%;
-      background: var(--ink);
-      color: var(--green);
-      font-size: 16px;
-    }
-    .app-link { margin-left: auto; margin-right: 28px; color: var(--green-dark); font-size: 12px; font-weight: 700; text-decoration: none; }
-    .app-link:hover { text-decoration: underline; }
-    .connection { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 12px; }
-    .connection-dot { width: 8px; height: 8px; border-radius: 50%; background: #aaa; }
-    .connection[data-online="true"] .connection-dot { background: #4b9b5b; box-shadow: 0 0 0 3px #4b9b5b22; }
-    main { width: min(940px, calc(100% - 40px)); margin: 0 auto; padding: 52px 0 64px; }
-    .eyebrow { margin: 0 0 12px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; }
-    .frequency-section { padding: clamp(26px, 6vw, 58px); background: var(--ink); color: #f6f5ee; overflow: hidden; position: relative; }
-    .frequency-section::after {
-      content: "";
-      position: absolute;
-      width: 250px;
-      height: 250px;
-      right: -90px;
-      top: -110px;
-      border: 1px solid #ffffff12;
-      border-radius: 50%;
-      box-shadow: 0 0 0 28px #ffffff08, 0 0 0 56px #ffffff05;
-      pointer-events: none;
-    }
-    .frequency-section .eyebrow { color: #b4c0b5; }
-    .frequency-readout { display: flex; align-items: baseline; gap: 12px; margin: 0 0 24px; }
-    .frequency-value { font-family: var(--serif); font-size: clamp(76px, 15vw, 142px); line-height: .95; letter-spacing: 0; font-variant-numeric: tabular-nums; }
-    .frequency-unit { color: var(--green); font-size: clamp(20px, 4vw, 30px); }
-    .dial { height: 22px; margin: 0 0 28px; border-top: 1px solid #52645a; position: relative; background: repeating-linear-gradient(90deg, transparent 0 4.8%, #a9b5aa 4.8% 5%, transparent 5% 9.8%); }
-    .dial::before, .dial::after { position: absolute; top: 7px; color: #a9b5aa; font-size: 10px; }
-    .dial::before { content: "76 MHz"; left: 0; }
-    .dial::after { content: "108 MHz"; right: 0; }
-    .frequency-form { display: flex; align-items: end; gap: 10px; max-width: 470px; }
-    .frequency-entry { flex: 1; min-width: 0; }
-    .frequency-entry label { display: block; margin-bottom: 7px; color: #b4c0b5; font-size: 11px; }
-    .input-wrap { display: flex; height: 48px; align-items: center; border: 1px solid #64746a; background: #20342c; }
-    .step-button { width: 42px; height: 46px; border: 0; background: transparent; color: #f6f5ee; font-size: 21px; }
-    .step-button:hover { background: #ffffff10; }
-    #frequency-input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: white; text-align: center; font-variant-numeric: tabular-nums; }
-    #frequency-input:focus-visible { outline: 0; }
-    .unit-input { padding-right: 14px; color: #b4c0b5; font-size: 13px; }
-    .set-button { height: 48px; padding: 0 22px; border: 0; background: var(--green); color: var(--ink); font-weight: 800; }
-    .set-button:hover { background: #d0ff8d; }
-    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-top: 24px; background: var(--line); border: 1px solid var(--line); }
-    .control-section { min-width: 0; padding: 28px clamp(20px, 4vw, 38px) 32px; background: var(--panel); }
-    .control-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 22px; }
-    .control-heading h2 { margin: 0; font-size: 13px; font-weight: 700; }
-    .state-label { color: var(--muted); font-size: 11px; text-transform: uppercase; }
-    .button-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .action-button { min-height: 50px; border: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 12px; font-weight: 700; }
-    .action-button:hover { border-color: var(--ink); }
-    .action-button[aria-pressed="true"] { border-color: var(--green-dark); background: var(--green-dark); color: white; }
-    .action-button:disabled, .set-button:disabled, .step-button:disabled { cursor: wait; opacity: .58; }
-    .notice { min-height: 22px; margin: 17px 0 0; color: var(--muted); font-size: 12px; }
-    .notice[data-error="true"] { color: var(--red); }
-    footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 20px; color: var(--muted); font-size: 11px; }
-    @media (max-width: 620px) {
-      .topbar { flex-wrap: wrap; gap: 10px 14px; padding: 14px 20px; }
-      .app-link { margin-right: 0; }
-      .connection { flex-basis: 100%; justify-content: flex-end; }
-      main { padding-top: 28px; }
-      .frequency-section { padding: 28px 22px; }
-      .frequency-readout { gap: 8px; }
-      .controls { grid-template-columns: 1fr; }
-      .control-section { padding: 24px 22px; }
-      .frequency-form { gap: 7px; }
-      .set-button { padding: 0 15px; }
-      footer { flex-direction: column; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d1117">
+<title>FM Transmitter</title>
+<style>
+  :root {
+    --bg:       #0d1117;
+    --surface:  #161b22;
+    --border:   #30363d;
+    --text:     #e6edf3;
+    --muted:    #8b949e;
+    --accent:   #58a6ff;
+    --success:  #3fb950;
+    --danger:   #f85149;
+    --warn:     #e3b341;
+    --radius:   10px;
+    --gap:      14px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-size: 16px;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 920px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 0;
+  }
+  header h1 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
+  .header-actions { display: flex; align-items: center; gap: 10px; }
+  .nav-link { margin-left: auto; color: var(--accent); font-size: 0.75rem; text-decoration: none; white-space: nowrap; }
+  .nav-link:hover { text-decoration: underline; }
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px;
+    transition: color .3s, border-color .3s;
+  }
+  .status-pill .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: background .3s;
+  }
+  .status-pill.running { color: var(--success); border-color: var(--success); }
+  .status-pill.running .dot { background: var(--success); box-shadow: 0 0 6px var(--success); animation: pulse 1.4s infinite; }
+  .status-pill.sweeping { color: var(--warn); border-color: var(--warn); }
+  .status-pill.sweeping .dot { background: var(--warn); box-shadow: 0 0 6px var(--warn); animation: pulse 0.8s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* ── Canvas ── */
+  .scope-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    position: relative;
+  }
+  #scope { display: block; width: 100%; height: 160px; }
+  .scope-label {
+    position: absolute;
+    top: 8px; left: 10px;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card-title {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ── Param label (with value on the right) ── */
+  .param-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .param-row .val { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  /* ── Waveform buttons ── */
+  .wave-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .wave-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 4px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.75rem;
+    font-weight: 500;
+    transition: border-color .2s, color .2s, background .2s;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  .wave-btn svg { display: block; }
+  .wave-btn:active { background: #1c2128; }
+  .wave-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(88,166,255,0.08); }
+
+  /* ── Sliders ── */
+  .slider-row { display: flex; align-items: center; gap: 10px; }
+  .slider-row input[type=range] {
+    flex: 1;
+    height: 36px;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+  }
+  .slider-row input[type=range]::-webkit-slider-runnable-track {
+    height: 4px; border-radius: 2px; background: var(--border);
+  }
+  .slider-row input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--accent); margin-top: -8px;
+    box-shadow: 0 0 0 2px var(--surface);
+  }
+  .slider-row input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--border); }
+  .slider-row input[type=range]::-moz-range-thumb {
+    width: 20px; height: 20px; border: none; border-radius: 50%; background: var(--accent);
+  }
+  .slider-row input[type=range]:disabled { opacity: 0.4; cursor: not-allowed; }
+  .slider-row input[type=range]:disabled::-webkit-slider-thumb { background: var(--muted); }
+
+  .value-badge {
+    display: flex; align-items: center; gap: 4px;
+    min-width: 90px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+    padding: 0 8px; height: 36px;
+  }
+  .value-badge input[type=number] {
+    background: none; border: none; outline: none;
+    color: var(--text); font-size: 0.9rem; font-weight: 500;
+    width: 100%; text-align: right;
+    -moz-appearance: textfield;
+  }
+  .value-badge input[type=number]::-webkit-inner-spin-button,
+  .value-badge input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .value-badge input[type=number]:disabled { color: var(--muted); }
+  .value-badge .unit { color: var(--muted); font-size: 0.75rem; white-space: nowrap; flex-shrink: 0; }
+
+  /* ── Presets ── */
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; }
+  .preset-btn {
+    padding: 5px 10px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+    color: var(--muted); font-size: 0.72rem; font-weight: 500;
+    cursor: pointer; transition: border-color .2s, color .2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .preset-btn:active { background: #1c2128; }
+  .preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .preset-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── Toggle options ── */
+  .options-row { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+  .toggle-label {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 0.85rem; color: var(--text);
+    cursor: pointer; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .toggle-label input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; cursor: pointer; }
+
+  /* ── Progress bar ── */
+  .progress-wrap { display: flex; align-items: center; gap: 10px; }
+  .progress-bar {
+    flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--warn));
+    border-radius: 3px; width: 0%;
+    transition: width 0.8s linear;
+  }
+  .progress-pct { font-size: 0.72rem; color: var(--muted); min-width: 32px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* ── Divider ── */
+  .section-divider {
+    display: flex; align-items: center; gap: 10px;
+    color: var(--muted); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  .section-divider::before, .section-divider::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  /* ── Action buttons ── */
+  .action-btn {
+    width: 100%; padding: 16px; border: none; border-radius: var(--radius);
+    font-size: 1.05rem; font-weight: 600; cursor: pointer; letter-spacing: 0.02em;
+    transition: background .25s, transform .1s; -webkit-tap-highlight-color: transparent; user-select: none;
+  }
+  .action-btn:active { transform: scale(0.98); }
+  .action-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+  .action-btn.stopped  { background: var(--success); color: #000; }
+  .action-btn.running  { background: var(--danger);  color: #fff; }
+  .action-btn.sweep-stopped { background: var(--accent);  color: #000; }
+  .action-btn.sweep-running { background: var(--warn);    color: #000; }
+
+  /* ── Error toast ── */
+  #error-toast {
+    display: none; background: #3d1a1a;
+    border: 1px solid var(--danger); border-radius: 8px;
+    padding: 10px 14px; font-size: 0.82rem; color: var(--danger); text-align: center;
+  }
+
+  /* ── Transmitter controls ── */
+  .tx-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: var(--gap); }
+  .tx-readout { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; }
+  .tx-frequency-value { color: var(--text); font-size: 2rem; font-weight: 600; }
+  .tx-frequency-unit { color: var(--muted); font-size: 0.9rem; }
+  .tx-card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .tx-state { color: var(--muted); font-size: 0.75rem; }
+  .tx-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tx-actions .action-btn { padding: 12px 8px; font-size: 0.88rem; }
+  .tx-mode-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tx-mode-group .wave-btn { flex-direction: row; justify-content: center; min-height: 42px; }
+  .tx-mute { padding-top: 2px; }
+  .settings-dialog {
+    width: min(680px, calc(100% - 24px)); max-height: min(90dvh, 900px);
+    margin: auto; padding: 20px; color: var(--text); background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius);
+  }
+  .settings-dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
+  .settings-layout { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); margin-top: 16px; }
+  .settings-dialog .card { min-width: 0; }
+  .settings-dialog select, .settings-dialog input[type=number] {
+    min-width: 0; height: 36px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--bg); color: var(--text); padding: 0 8px;
+  }
+  .settings-dialog select { width: 100%; }
+  .setting-row { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(130px, 1.2fr); align-items: center; gap: 10px; color: var(--muted); font-size: 0.78rem; }
+  .setting-row output { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+  .settings-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .settings-heading h2 { font-size: 1rem; }
+  .notice { min-height: 18px; margin: 4px 0 0; color: var(--muted); font-size: 0.78rem; }
+  .notice[data-error="true"] { color: var(--danger); }
+  .settings-close { width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); cursor: pointer; }
+  .maintenance-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .maintenance-actions .preset-btn { min-height: 36px; }
+  .diagnostics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 16px; }
+  .diagnostic { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .diagnostic span:first-child { color: var(--muted); font-size: 0.67rem; text-transform: uppercase; }
+  .diagnostic span:last-child { overflow-wrap: anywhere; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+  @media (max-width: 680px) {
+    .tx-grid, .settings-layout { grid-template-columns: 1fr; }
+    .diagnostics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .header-actions { gap: 6px; }
+    .header-actions .status-pill { font-size: 0.7rem; }
+  }
+  @media (max-width: 420px) {
+    .header-actions { width: 100%; justify-content: space-between; gap: 4px; }
+    .header-actions .status-pill { padding: 4px 6px; font-size: 0.64rem; }
+  }
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand"><span class="brand-mark" aria-hidden="true">≈</span><span>FM TRANSMITTER</span></div>
-    <a class="app-link" href="/signal-generator/">Signal generator</a>
-    <div class="connection" id="connection" aria-live="polite"><span class="connection-dot"></span><span id="connection-text">Connecting</span></div>
+<div class="app">
+
+  <header>
+    <h1>FM Transmitter</h1>
+    <div class="header-actions">
+      <button class="preset-btn" id="settings-open" type="button">Settings</button>
+      <div class="status-pill" id="tx-status"><span class="dot"></span><span id="tx-status-text">Transmitter offline</span></div>
+      <div class="status-pill" id="status-pill"><span class="dot"></span><span id="status-text">Generator offline</span></div>
+    </div>
   </header>
-  <main>
-    <section class="frequency-section" aria-labelledby="frequency-title">
-      <p class="eyebrow" id="frequency-title">On air frequency</p>
-      <div class="frequency-readout" aria-live="polite"><span class="frequency-value" id="frequency-display">--.--</span><span class="frequency-unit">MHz</span></div>
-      <div class="dial" aria-hidden="true"></div>
-      <form class="frequency-form" id="frequency-form">
-        <div class="frequency-entry">
-          <label for="frequency-input">Tune frequency · 76.00–108.00 MHz</label>
-          <div class="input-wrap">
-            <button class="step-button" id="step-down" type="button" aria-label="Decrease frequency by 0.05 MHz">−</button>
-            <input id="frequency-input" type="number" min="76" max="108" step="0.05" value="90.90" required>
-            <span class="unit-input">MHz</span>
-            <button class="step-button" id="step-up" type="button" aria-label="Increase frequency by 0.05 MHz">+</button>
-          </div>
-        </div>
-        <button class="set-button" type="submit">Set frequency</button>
-      </form>
+
+  <div class="section-divider">Transmitter</div>
+
+  <div class="tx-grid">
+    <section class="card" aria-labelledby="tx-frequency-title">
+      <div class="tx-card-head">
+        <div class="card-title" id="tx-frequency-title">On-air frequency</div>
+        <div class="tx-readout" aria-live="polite"><span class="tx-frequency-value" id="tx-frequency-display">--.--</span><span class="tx-frequency-unit">MHz</span></div>
+      </div>
+      <div class="slider-row">
+        <input type="range" id="tx-frequency-slider" min="76" max="108" step="0.05" value="90.9" aria-label="Transmitter frequency">
+        <div class="value-badge"><input type="number" id="tx-frequency-input" min="76" max="108" step="0.05" value="90.90"><span class="unit">MHz</span></div>
+      </div>
+      <button class="preset-btn" id="tx-frequency-set" type="button">Set frequency</button>
+      <div class="presets" aria-label="Frequency presets">
+        <button class="preset-btn tx-preset" data-frequency="88.1" type="button">88.10 MHz</button>
+        <button class="preset-btn tx-preset" data-frequency="90.9" type="button">90.90 MHz</button>
+        <button class="preset-btn tx-preset" data-frequency="100" type="button">100.00 MHz</button>
+        <button class="preset-btn tx-preset" data-frequency="107.9" type="button">107.90 MHz</button>
+      </div>
     </section>
 
-    <div class="controls">
-      <section class="control-section" aria-labelledby="transmit-heading">
-        <div class="control-heading"><h2 id="transmit-heading">Transmitter</h2><span class="state-label" id="transmit-state">Unknown</span></div>
-        <div class="button-group" role="group" aria-label="Transmitter power">
-          <button class="action-button" id="tx-on" type="button" aria-pressed="false">Enable transmit</button>
-          <button class="action-button" id="tx-off" type="button" aria-pressed="false">Disable</button>
-        </div>
+    <section class="card" aria-labelledby="tx-control-title">
+      <div class="tx-card-head"><div class="card-title" id="tx-control-title">Transmitter controls</div><span class="tx-state" id="transmit-state">Unknown</span></div>
+      <button id="tx-power" class="action-btn stopped" type="button" disabled>Enable transmit</button>
+      <div class="tx-mode-group" role="group" aria-label="Audio channel mode">
+        <button class="wave-btn active" id="tx-stereo" type="button" aria-pressed="true">Stereo</button>
+        <button class="wave-btn" id="tx-mono" type="button" aria-pressed="false">Mono</button>
+      </div>
+      <label class="toggle-label tx-mute"><input type="checkbox" id="tx-mute"> Mute audio</label>
+    </section>
+
+    <section class="card" style="grid-column: 1 / -1" aria-labelledby="tx-diagnostics-title">
+      <div class="card-title" id="tx-diagnostics-title">Transmitter status</div>
+      <div class="diagnostics">
+        <div class="diagnostic"><span>Chip state</span><span id="diag-fsm">--</span></div>
+        <div class="diagnostic"><span>Audio input peak</span><span id="diag-audio">--</span></div>
+        <div class="diagnostic"><span>Input gain</span><span id="diag-gain">--</span></div>
+        <div class="diagnostic"><span>PA target</span><span id="diag-pa">--</span></div>
+      </div>
+    </section>
+  </div>
+
+  <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
+    <div class="settings-heading"><h2 id="settings-title">Transmitter settings</h2><button class="settings-close" id="settings-close" type="button" aria-label="Close settings">×</button></div>
+    <div class="settings-layout">
+      <section class="card">
+        <div class="card-title">Audio input</div>
+        <label class="setting-row" for="setting-rin"><span>Input impedance</span><select id="setting-rin"><option value="0">5 kΩ</option><option value="1" selected>10 kΩ</option><option value="2">20 kΩ</option><option value="3">40 kΩ</option></select></label>
+        <label class="setting-row" for="setting-gvga"><span>Buffer gain</span><select id="setting-gvga"><option value="0">Level 1</option><option value="1" selected>Level 2</option><option value="2">Level 3</option><option value="3">Level 4</option><option value="4">Level 5</option><option value="5">Level 6</option></select></label>
+        <label class="setting-row" for="setting-gdb"><span>Extra gain</span><select id="setting-gdb"><option value="0">0 dB</option><option value="1">1 dB</option><option value="2">2 dB</option></select></label>
       </section>
-      <section class="control-section" aria-labelledby="audio-heading">
-        <div class="control-heading"><h2 id="audio-heading">Audio mode</h2><span class="state-label" id="audio-state">Unknown</span></div>
-        <div class="button-group" role="group" aria-label="Audio channel mode">
-          <button class="action-button" id="stereo" type="button" aria-pressed="false">Stereo</button>
-          <button class="action-button" id="mono" type="button" aria-pressed="false">Mono</button>
+      <section class="card">
+        <div class="card-title">RF output</div>
+        <label class="setting-row" for="setting-pa"><span>PA target (register)</span><input id="setting-pa" type="number" min="20" max="75" step="1" value="40"></label>
+        <label class="setting-row" for="setting-pilot"><span>Pilot gain</span><select id="setting-pilot"><option value="7">7%</option><option value="8">8%</option><option value="9" selected>9%</option><option value="10">10%</option></select></label>
+        <label class="setting-row" for="setting-timeout"><span>No-audio timeout</span><select id="setting-timeout"><option value="0">58 seconds</option><option value="1">59 seconds</option><option value="2">60 seconds</option><option value="3" selected>Never</option></select></label>
+        <label class="setting-row" for="setting-privacy"><span>Privacy mode</span><input id="setting-privacy" type="checkbox"></label>
+      </section>
+      <section class="card">
+        <div class="card-title">Clock source</div>
+        <label class="setting-row" for="setting-xtal"><span>Crystal frequency</span><select id="setting-xtal"><option value="0">12 MHz</option><option value="1" selected>24 MHz</option></select></label>
+        <label class="setting-row" for="setting-clock"><span>Reference source</span><select id="setting-clock"><option value="0">Crystal</option><option value="1">Digital clock</option><option value="2">Single-ended sine</option><option value="3">Differential sine</option></select></label>
+        <div class="setting-row"><label for="setting-current">Oscillator current</label><div class="slider-row"><input id="setting-current" type="range" min="0" max="63" step="1" value="16"><output id="setting-current-value">100 μA</output></div></div>
+      </section>
+      <section class="card">
+        <div class="card-title">Audio transmission</div>
+        <label class="setting-row" for="setting-preemphasis"><span>Pre-emphasis</span><select id="setting-preemphasis"><option value="0">50 μs</option><option value="1">75 μs</option></select></label>
+        <label class="setting-row" for="setting-tx-fdev"><span>TX deviation code</span><input id="setting-tx-fdev" type="number" min="0" max="255" step="1" value="129"></label>
+        <div class="card-title">RDS</div>
+        <label class="setting-row" for="setting-rds-enabled"><span>RDS enabled</span><input id="setting-rds-enabled" type="checkbox"></label>
+        <label class="setting-row" for="setting-rds-deviation"><span>RDS deviation code</span><input id="setting-rds-deviation" type="number" min="0" max="127" step="1" value="6"></label>
+        <div class="card-title">Maintenance</div>
+        <div class="maintenance-actions">
+          <button class="preset-btn" id="tx-recalibrate" type="button">Recalibrate</button>
+          <button class="preset-btn" id="tx-defaults" type="button">Load defaults</button>
+          <button class="preset-btn" id="tx-reset" type="button">Reset chip</button>
+          <button class="preset-btn" id="tx-clear-audio" type="button">Clear peak</button>
         </div>
       </section>
     </div>
-    <p class="notice" id="notice" role="status" aria-live="polite">Reading transmitter state…</p>
-    <footer><span>QN8027 control</span><span>Frequency range 76–108 MHz · 50 kHz steps</span></footer>
-  </main>
-  <script>
-    const $ = (selector) => document.querySelector(selector);
-    const controls = [...document.querySelectorAll("button, input")];
-    const connection = $("#connection");
-    let busy = false;
+    <section class="card" style="margin-top: var(--gap)">
+      <div class="card-title">Read-only diagnostics</div>
+      <div class="diagnostics">
+        <div class="diagnostic"><span>TX deviation</span><span id="diag-deviation">--</span></div>
+        <div class="diagnostic"><span>RDS</span><span id="diag-rds">--</span></div>
+        <div class="diagnostic"><span>PA power target</span><span id="diag-pa-db">--</span></div>
+        <div class="diagnostic"><span>Audio peak hold</span><span id="diag-peak">--</span></div>
+      </div>
+    </section>
+    <p class="notice" id="tx-notice" role="status" aria-live="polite">Reading transmitter settings…</p>
+  </dialog>
 
-    function setNotice(message, isError = false) {
-      $("#notice").textContent = message;
-      $("#notice").dataset.error = String(isError);
+  <div class="section-divider">Signal Generator</div>
+
+  <!-- Oscilloscope -->
+  <div class="scope-wrap">
+    <span class="scope-label">Oscilloscope</span>
+    <canvas id="scope"></canvas>
+  </div>
+
+  <!-- Waveform (shared between generator and sweep) -->
+  <div class="card">
+    <div class="card-title">Waveform</div>
+    <div class="wave-group">
+      <button class="wave-btn active" data-wave="sine">
+        <svg width="48" height="22" viewBox="0 0 48 22" fill="none">
+          <path d="M1 11 C5 11 5 2 12 2 C19 2 19 20 26 20 C33 20 33 11 37 11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        Sine
+      </button>
+      <button class="wave-btn" data-wave="triangle">
+        <svg width="48" height="22" viewBox="0 0 48 22" fill="none">
+          <polyline points="1,11 9,2 19,20 29,2 39,20 47,11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Triangle
+      </button>
+      <button class="wave-btn" data-wave="rectangle">
+        <svg width="48" height="22" viewBox="0 0 48 22" fill="none">
+          <polyline points="1,11 1,3 19,3 19,19 37,19 37,3 47,3 47,11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Rectangle
+      </button>
+    </div>
+  </div>
+
+  <div class="section-divider">Generator</div>
+
+  <!-- Frequency -->
+  <div class="card">
+    <div class="card-title">Frequency</div>
+    <div class="slider-row">
+      <input type="range" id="freq-slider" min="0" max="1000" value="566">
+      <div class="value-badge">
+        <input type="number" id="freq-input" min="20" max="20000" value="1000">
+        <span class="unit">Hz</span>
+      </div>
+    </div>
+    <div class="presets">
+      <button class="preset-btn" data-freq="20">20 Hz</button>
+      <button class="preset-btn" data-freq="100">100 Hz</button>
+      <button class="preset-btn" data-freq="440">440 Hz</button>
+      <button class="preset-btn" data-freq="1000">1 kHz</button>
+      <button class="preset-btn" data-freq="5000">5 kHz</button>
+      <button class="preset-btn" data-freq="10000">10 kHz</button>
+      <button class="preset-btn" data-freq="20000">20 kHz</button>
+    </div>
+  </div>
+
+  <!-- Amplitude -->
+  <div class="card">
+    <div class="card-title">Amplitude</div>
+    <div class="slider-row">
+      <input type="range" id="amp-slider" min="0" max="100" value="50">
+      <div class="value-badge">
+        <input type="number" id="amp-input" min="0" max="100" value="50">
+        <span class="unit">%</span>
+      </div>
+    </div>
+  </div>
+
+  <button id="start-stop" class="action-btn stopped" disabled>▶ Start</button>
+
+  <div class="section-divider">Frequency Sweep</div>
+
+  <!-- Sweep card -->
+  <div class="card">
+    <div class="card-title">Sweep Parameters</div>
+
+    <!-- Start frequency -->
+    <div class="param-row">
+      <span>Start frequency</span>
+      <span class="val" id="sweep-start-val">100 Hz</span>
+    </div>
+    <div class="slider-row">
+      <input type="range" id="sweep-start-slider" min="0" max="1000" value="397">
+      <div class="value-badge">
+        <input type="number" id="sweep-start-input" min="20" max="20000" value="100">
+        <span class="unit">Hz</span>
+      </div>
+    </div>
+
+    <!-- End frequency -->
+    <div class="param-row">
+      <span>End frequency</span>
+      <span class="val" id="sweep-end-val">10 kHz</span>
+    </div>
+    <div class="slider-row">
+      <input type="range" id="sweep-end-slider" min="0" max="1000" value="900">
+      <div class="value-badge">
+        <input type="number" id="sweep-end-input" min="20" max="20000" value="10000">
+        <span class="unit">Hz</span>
+      </div>
+    </div>
+
+    <!-- Duration -->
+    <div class="param-row">
+      <span>Duration</span>
+      <span class="val" id="sweep-dur-val">5.0 s</span>
+    </div>
+    <div class="slider-row">
+      <input type="range" id="sweep-dur-slider" min="0.1" max="60" step="0.1" value="5">
+      <div class="value-badge">
+        <input type="number" id="sweep-dur-input" min="0.1" max="300" step="0.1" value="5">
+        <span class="unit">s</span>
+      </div>
+    </div>
+
+    <!-- Options -->
+    <div class="options-row">
+      <label class="toggle-label">
+        <input type="checkbox" id="sweep-loop"> Loop
+      </label>
+      <label class="toggle-label">
+        <input type="checkbox" id="sweep-log"> Log scale
+      </label>
+    </div>
+
+    <!-- Progress (hidden until sweep runs) -->
+    <div class="progress-wrap" id="sweep-progress-wrap" style="display:none">
+      <div class="progress-bar"><div class="progress-fill" id="sweep-progress-fill"></div></div>
+      <span class="progress-pct" id="sweep-progress-pct">0%</span>
+    </div>
+  </div>
+
+  <button id="sweep-btn" class="action-btn sweep-stopped" disabled>↗ Start Sweep</button>
+
+  <div id="error-toast"></div>
+
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────────
+const state = {
+  running: false,
+  waveform: 'sine',
+  frequency: 1000,
+  amplitude: 0.5,
+  connected: false,
+  sweep: null,       // null or {active, start_freq, end_freq, duration, loop, log_scale, progress}
+};
+
+// Sweep form values (independent of running state)
+const sweepForm = {
+  startFreq: 100,
+  endFreq: 10000,
+  duration: 5.0,
+  loop: false,
+  logScale: false,
+};
+
+// ── Frequency log-scale helpers ───────────────────────────────────────────────
+const FMIN = 20, FMAX = 20000;
+function sliderToFreq(v) { return Math.round(FMIN * Math.pow(FMAX / FMIN, v / 1000)); }
+function freqToSlider(f) { return Math.round(1000 * Math.log(f / FMIN) / Math.log(FMAX / FMIN)); }
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+function fmtFreq(hz) {
+  if (hz >= 10000) return `${(hz / 1000).toFixed(1)} kHz`;
+  if (hz >= 1000)  return `${(hz / 1000).toFixed(2).replace(/\.?0+$/, '')} kHz`;
+  return `${Math.round(hz)} Hz`;
+}
+
+// ── API ────────────────────────────────────────────────────────────────────────
+async function api(method, path, body) {
+  const opts = { method, headers: {} };
+  if (body) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+  const res = await fetch(`/signal-generator/api${path}`, opts);
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// ── FM transmitter ────────────────────────────────────────────────────────────
+const txDialog = document.getElementById('settings-dialog');
+let txState = null;
+let txBusy = false;
+
+async function txRequest(path, { method = 'POST', body } = {}) {
+  const options = { method, headers: {} };
+  if (body !== undefined) {
+    options.headers['Content-Type'] = 'application/json';
+    options.body = JSON.stringify(body);
+  }
+  const response = await fetch(path, options);
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    throw new Error(result.detail || `Request failed (${response.status})`);
+  }
+  return response.json();
+}
+
+function setTxNotice(message, isError = false) {
+  const notice = document.getElementById('tx-notice');
+  notice.textContent = message;
+  notice.dataset.error = String(isError);
+}
+
+function syncSettings(s) {
+  if (!s) return;
+  document.getElementById('setting-pa').value = Math.round((Number(s.pa_trgt) - 71) / 0.62);
+  document.getElementById('setting-rin').value = s.rin;
+  document.getElementById('setting-gvga').value = s.gvga;
+  document.getElementById('setting-gdb').value = s.gdb;
+  document.getElementById('setting-xtal').value = s.xsel;
+  document.getElementById('setting-clock').value = s.xinj;
+  const currentCode = Math.round(Number(s.xisel) / 6.25);
+  document.getElementById('setting-current').value = currentCode;
+  document.getElementById('setting-current-value').textContent = `${(currentCode * 6.25).toFixed(2).replace(/\.00$/, '')} μA`;
+  document.getElementById('setting-preemphasis').value = s.tc;
+  document.getElementById('setting-timeout').value = s.t1m_sel;
+  document.getElementById('setting-pilot').value = s.gain_txplt;
+  document.getElementById('setting-privacy').checked = Number(s.priv_en) === 1;
+  document.getElementById('setting-tx-fdev').value = Math.round(Number(s.tx_fdev) / 0.58);
+  document.getElementById('setting-rds-enabled').checked = Number(s.rdsen) === 1;
+  document.getElementById('setting-rds-deviation').value = Math.round(Number(s.rdsfdev) / 0.35);
+}
+
+function applyTxState(s) {
+  txState = s;
+  const frequency = Number(s.freq);
+  document.getElementById('tx-frequency-display').textContent = frequency.toFixed(2);
+  if (document.activeElement !== document.getElementById('tx-frequency-input')) {
+    document.getElementById('tx-frequency-input').value = frequency.toFixed(2);
+  }
+  document.getElementById('tx-frequency-slider').value = frequency;
+
+  const transmitting = Number(s.txreq) === 1;
+  const mono = Number(s.mono) === 1;
+  const muted = Number(s.mute) === 1;
+  const powerButton = document.getElementById('tx-power');
+  powerButton.disabled = false;
+  powerButton.textContent = transmitting ? 'Disable transmit' : 'Enable transmit';
+  powerButton.className = `action-btn ${transmitting ? 'running' : 'stopped'}`;
+  document.getElementById('transmit-state').textContent = transmitting ? 'Transmitting' : 'Standby';
+  for (const [id, active] of [['tx-stereo', !mono], ['tx-mono', mono]]) {
+    const button = document.getElementById(id);
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+  document.getElementById('tx-mute').checked = muted;
+
+  const txPill = document.getElementById('tx-status');
+  txPill.className = `status-pill${transmitting ? ' running' : ''}`;
+  document.getElementById('tx-status-text').textContent = transmitting ? 'Transmitting' : 'Transmitter ready';
+  const fsmNames = ['Reset', 'Calibration', 'Idle', 'Transmit reset', 'PA calibration', 'Transmit', 'PA off', 'Reserved'];
+  document.getElementById('diag-fsm').textContent = fsmNames[Number(s.fsmstate)] || 'Unknown';
+  document.getElementById('diag-audio').textContent = `${s.aud_pk} mV`;
+  document.getElementById('diag-gain').textContent = `${s.tx_buffer_gain} dB`;
+  document.getElementById('diag-pa').textContent = `${Math.round((Number(s.pa_trgt) - 71) / 0.62)} / 127`;
+  document.getElementById('diag-deviation').textContent = `${Number(s.tx_fdev).toFixed(2)} kHz`;
+  document.getElementById('diag-rds').textContent = `${Number(s.rdsen) === 1 ? 'Enabled' : 'Disabled'} · ${Number(s.rdsfdev).toFixed(2)} kHz`;
+  document.getElementById('diag-pa-db').textContent = `${Number(s.pa_trgt).toFixed(1)} dBu`;
+  document.getElementById('diag-peak').textContent = `${s.aud_pk} mV`;
+}
+
+async function refreshTransmitter() {
+  if (txBusy) return;
+  try {
+    applyTxState(await txRequest('/fmtransmitter/get_state', { method: 'GET' }));
+  } catch (error) {
+    const pill = document.getElementById('tx-status');
+    pill.className = 'status-pill';
+    document.getElementById('tx-status-text').textContent = 'Transmitter offline';
+    document.getElementById('tx-power').disabled = true;
+    setTxNotice(error.message || 'Could not read transmitter state', true);
+  }
+}
+
+async function runTxCommand(path, message, confirmMessage) {
+  if (txBusy || (confirmMessage && !window.confirm(confirmMessage))) return;
+  txBusy = true;
+  setTxNotice('Sending command…');
+  try {
+    await txRequest(path);
+    applyTxState(await txRequest('/fmtransmitter/get_state', { method: 'GET' }));
+    setTxNotice(message);
+  } catch (error) {
+    setTxNotice(error.message || 'Could not reach the transmitter', true);
+  } finally {
+    txBusy = false;
+  }
+}
+
+async function updateTxSetting(field, value, input) {
+  if (txBusy) return;
+  txBusy = true;
+  input.disabled = true;
+  setTxNotice('Applying setting…');
+  try {
+    applyTxState(await txRequest('/fmtransmitter/settings', { body: { [field]: value } }));
+    setTxNotice('Setting applied');
+  } catch (error) {
+    if (txState) syncSettings(txState);
+    setTxNotice(error.message || 'Could not apply setting', true);
+  } finally {
+    input.disabled = false;
+    txBusy = false;
+  }
+}
+
+document.getElementById('settings-open').addEventListener('click', () => {
+  if (txState) syncSettings(txState);
+  txDialog.showModal();
+});
+document.getElementById('settings-close').addEventListener('click', () => txDialog.close());
+txDialog.addEventListener('click', event => { if (event.target === txDialog) txDialog.close(); });
+
+document.getElementById('tx-frequency-slider').addEventListener('input', event => {
+  document.getElementById('tx-frequency-input').value = Number(event.target.value).toFixed(2);
+});
+document.getElementById('tx-frequency-input').addEventListener('input', event => {
+  document.getElementById('tx-frequency-slider').value = event.target.value;
+});
+async function setTxFrequency(value) {
+  const frequency = Number(value);
+  const input = document.getElementById('tx-frequency-input');
+  if (!Number.isFinite(frequency) || frequency < 76 || frequency > 108 || Math.abs(frequency * 20 - Math.round(frequency * 20)) > 0.001) {
+    setTxNotice('Enter 76.00–108.00 MHz in 50 kHz steps.', true);
+    return;
+  }
+  txBusy = true;
+  document.getElementById('tx-frequency-set').disabled = true;
+  setTxNotice('Tuning transmitter…');
+  try {
+    await txRequest(`/fmtransmitter/set_freq/${encodeURIComponent(frequency.toFixed(2))}`);
+    applyTxState(await txRequest('/fmtransmitter/get_state', { method: 'GET' }));
+    setTxNotice(`Frequency set to ${frequency.toFixed(2)} MHz`);
+  } catch (error) {
+    setTxNotice(error.message || 'Could not set frequency', true);
+  } finally {
+    txBusy = false;
+    document.getElementById('tx-frequency-set').disabled = false;
+  }
+}
+document.getElementById('tx-frequency-set').addEventListener('click', () => setTxFrequency(document.getElementById('tx-frequency-input').value));
+document.getElementById('tx-frequency-input').addEventListener('keydown', event => {
+  if (event.key === 'Enter') { event.preventDefault(); setTxFrequency(event.target.value); }
+});
+document.querySelectorAll('.tx-preset').forEach(button => button.addEventListener('click', () => {
+  document.getElementById('tx-frequency-input').value = Number(button.dataset.frequency).toFixed(2);
+  document.getElementById('tx-frequency-slider').value = button.dataset.frequency;
+  setTxFrequency(button.dataset.frequency);
+}));
+
+document.getElementById('tx-power').addEventListener('click', () => {
+  runTxCommand(txState && Number(txState.txreq) === 1 ? '/fmtransmitter/disable_tx' : '/fmtransmitter/enable_tx', 'Transmitter state updated');
+});
+document.getElementById('tx-stereo').addEventListener('click', () => runTxCommand('/fmtransmitter/stereo', 'Stereo mode selected'));
+document.getElementById('tx-mono').addEventListener('click', () => runTxCommand('/fmtransmitter/mono', 'Mono mode selected'));
+document.getElementById('tx-mute').addEventListener('change', event => updateTxSetting('mute', event.target.checked, event.target));
+
+const settingFields = [
+  ['setting-pa', 'pa_target'], ['setting-rin', 'rin'], ['setting-gvga', 'gvga'], ['setting-gdb', 'gdb'],
+  ['setting-xtal', 'xtal'], ['setting-clock', 'clock_source'], ['setting-preemphasis', 'preemphasis'],
+  ['setting-timeout', 'pa_timeout'], ['setting-pilot', 'pilot_gain'],
+  ['setting-tx-fdev', 'tx_fdev_code'], ['setting-rds-deviation', 'rds_deviation_code'],
+];
+for (const [id, field] of settingFields) {
+  const input = document.getElementById(id);
+  input.addEventListener('change', () => updateTxSetting(field, Number(input.value), input));
+}
+document.getElementById('setting-privacy').addEventListener('change', event => updateTxSetting('privacy_mode', event.target.checked, event.target));
+document.getElementById('setting-rds-enabled').addEventListener('change', event => updateTxSetting('rds_enabled', event.target.checked, event.target));
+document.getElementById('setting-current').addEventListener('input', event => {
+  document.getElementById('setting-current-value').textContent = `${(Number(event.target.value) * 6.25).toFixed(2).replace(/\.00$/, '')} μA`;
+});
+document.getElementById('setting-current').addEventListener('change', event => updateTxSetting('oscillator_current_code', Number(event.target.value), event.target));
+document.getElementById('tx-recalibrate').addEventListener('click', () => runTxCommand('/fmtransmitter/recalibrate', 'Chip recalibration started'));
+document.getElementById('tx-defaults').addEventListener('click', () => runTxCommand('/fmtransmitter/initialize', 'Default settings loaded', 'Load default settings and enable the transmitter?'));
+document.getElementById('tx-reset').addEventListener('click', () => runTxCommand('/fmtransmitter/reset_chip', 'Chip reset', 'Reset the transmitter chip?'));
+document.getElementById('tx-clear-audio').addEventListener('click', () => runTxCommand('/fmtransmitter/clear_apk', 'Audio peak cleared'));
+
+refreshTransmitter();
+window.setInterval(refreshTransmitter, 5000);
+
+// ── Error toast ────────────────────────────────────────────────────────────────
+let toastTimer;
+function showError(msg) {
+  const el = document.getElementById('error-toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.style.display = 'none'; }, 4000);
+}
+
+// ── Full UI sync ───────────────────────────────────────────────────────────────
+function syncUI() {
+  const sweepActive = state.sweep && state.sweep.active;
+
+  // Waveform
+  document.querySelectorAll('.wave-btn[data-wave]').forEach(btn =>
+    btn.classList.toggle('active', btn.dataset.wave === state.waveform));
+
+  // Frequency (disabled during sweep — controlled by sweep)
+  document.getElementById('freq-slider').value = freqToSlider(state.frequency);
+  document.getElementById('freq-input').value = Math.round(state.frequency);
+  const freqDis = sweepActive;
+  document.getElementById('freq-slider').disabled = freqDis;
+  document.getElementById('freq-input').disabled  = freqDis;
+  document.querySelectorAll('.preset-btn').forEach(b => b.disabled = freqDis);
+
+  // Amplitude
+  const pct = Math.round(state.amplitude * 100);
+  document.getElementById('amp-slider').value = pct;
+  document.getElementById('amp-input').value  = pct;
+
+  // Start/stop button
+  const ssBtn = document.getElementById('start-stop');
+  ssBtn.disabled = !state.connected;
+  ssBtn.textContent = state.running ? '⏹ Stop' : '▶ Start';
+  ssBtn.className = `action-btn ${state.running ? 'running' : 'stopped'}`;
+
+  // Sweep button
+  const swBtn = document.getElementById('sweep-btn');
+  swBtn.disabled = !state.connected;
+  swBtn.textContent = sweepActive ? '⏹ Stop Sweep' : '↗ Start Sweep';
+  swBtn.className = `action-btn ${sweepActive ? 'sweep-running' : 'sweep-stopped'}`;
+
+  // Sweep controls — disable while sweep is active
+  ['sweep-start-slider','sweep-start-input',
+   'sweep-end-slider','sweep-end-input',
+   'sweep-dur-slider','sweep-dur-input',
+   'sweep-loop','sweep-log'].forEach(id => {
+    document.getElementById(id).disabled = sweepActive;
+  });
+
+  // Sweep progress
+  const progressWrap = document.getElementById('sweep-progress-wrap');
+  if (sweepActive) {
+    progressWrap.style.display = 'flex';
+    const pct = Math.round((state.sweep.progress || 0) * 100);
+    document.getElementById('sweep-progress-fill').style.width = `${pct}%`;
+    document.getElementById('sweep-progress-pct').textContent  = `${pct}%`;
+  } else {
+    progressWrap.style.display = 'none';
+  }
+
+  // Status pill
+  const pill = document.getElementById('status-pill');
+  const stxt = document.getElementById('status-text');
+  if (!state.connected) {
+    pill.className = 'status-pill';
+    stxt.textContent = 'Offline';
+  } else if (sweepActive) {
+    pill.className = 'status-pill sweeping';
+    stxt.textContent = `Sweep ${Math.round((state.sweep.progress || 0) * 100)}%`;
+  } else if (state.running) {
+    pill.className = 'status-pill running';
+    stxt.textContent = 'Running';
+  } else {
+    pill.className = 'status-pill';
+    stxt.textContent = 'Stopped';
+  }
+}
+
+function applyStatus(s) {
+  state.running   = s.running;
+  state.waveform  = s.waveform;
+  state.frequency = s.frequency;
+  state.amplitude = s.amplitude;
+  state.sweep     = s.sweep || null;
+  state.connected = true;
+  syncUI();
+}
+
+// ── Status polling ─────────────────────────────────────────────────────────────
+async function pollStatus() {
+  try {
+    applyStatus(await api('GET', '/status'));
+  } catch {
+    if (state.connected) { state.connected = false; syncUI(); }
+  }
+  // Poll faster during active sweep for smoother progress bar
+  setTimeout(pollStatus, (state.sweep && state.sweep.active) ? 800 : 2000);
+}
+
+// ── Waveform buttons ───────────────────────────────────────────────────────────
+document.querySelectorAll('.wave-btn[data-wave]').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    state.waveform = btn.dataset.wave;
+    syncUI();
+    try { await api('PUT', '/params', { waveform: state.waveform }); }
+    catch (e) { showError(e.message); }
+  });
+});
+
+// ── Generator frequency controls ───────────────────────────────────────────────
+const freqSlider = document.getElementById('freq-slider');
+const freqInput  = document.getElementById('freq-input');
+
+let paramTimer;
+function scheduleParamUpdate(patch) {
+  clearTimeout(paramTimer);
+  paramTimer = setTimeout(async () => {
+    try { await api('PUT', '/params', patch); } catch (e) { showError(e.message); }
+  }, 80);
+}
+
+freqSlider.addEventListener('input', () => {
+  state.frequency = sliderToFreq(parseInt(freqSlider.value));
+  freqInput.value = Math.round(state.frequency);
+  scheduleParamUpdate({ frequency: state.frequency });
+});
+freqInput.addEventListener('change', () => {
+  const v = clamp(parseFloat(freqInput.value) || 1000, FMIN, FMAX);
+  state.frequency = v;
+  freqInput.value = Math.round(v);
+  freqSlider.value = freqToSlider(v);
+  scheduleParamUpdate({ frequency: state.frequency });
+});
+document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const v = parseFloat(btn.dataset.freq);
+    state.frequency = v;
+    freqSlider.value = freqToSlider(v);
+    freqInput.value  = Math.round(v);
+    scheduleParamUpdate({ frequency: v });
+  });
+});
+
+// ── Amplitude controls ─────────────────────────────────────────────────────────
+const ampSlider = document.getElementById('amp-slider');
+const ampInput  = document.getElementById('amp-input');
+ampSlider.addEventListener('input', () => {
+  const pct = parseInt(ampSlider.value);
+  state.amplitude = pct / 100;
+  ampInput.value = pct;
+  scheduleParamUpdate({ amplitude: state.amplitude });
+});
+ampInput.addEventListener('change', () => {
+  const pct = clamp(parseInt(ampInput.value) || 50, 0, 100);
+  state.amplitude = pct / 100;
+  ampInput.value = pct;
+  ampSlider.value = pct;
+  scheduleParamUpdate({ amplitude: state.amplitude });
+});
+
+// ── Generator Start / Stop ─────────────────────────────────────────────────────
+document.getElementById('start-stop').addEventListener('click', async () => {
+  const btn = document.getElementById('start-stop');
+  btn.disabled = true;
+  try {
+    applyStatus(await api('POST', state.running ? '/stop' : '/start'));
+  } catch (e) { showError(e.message); btn.disabled = false; }
+});
+
+// ── Sweep form helpers ─────────────────────────────────────────────────────────
+function bindSweepFreqSlider(sliderId, inputId, labelId, key) {
+  const slider = document.getElementById(sliderId);
+  const input  = document.getElementById(inputId);
+  const label  = document.getElementById(labelId);
+
+  slider.addEventListener('input', () => {
+    sweepForm[key] = sliderToFreq(parseInt(slider.value));
+    input.value = Math.round(sweepForm[key]);
+    label.textContent = fmtFreq(sweepForm[key]);
+  });
+  input.addEventListener('change', () => {
+    const v = clamp(parseFloat(input.value) || sweepForm[key], FMIN, FMAX);
+    sweepForm[key] = v;
+    input.value  = Math.round(v);
+    slider.value = freqToSlider(v);
+    label.textContent = fmtFreq(v);
+  });
+}
+bindSweepFreqSlider('sweep-start-slider', 'sweep-start-input', 'sweep-start-val', 'startFreq');
+bindSweepFreqSlider('sweep-end-slider',   'sweep-end-input',   'sweep-end-val',   'endFreq');
+
+// Initialize label text
+document.getElementById('sweep-start-val').textContent = fmtFreq(sweepForm.startFreq);
+document.getElementById('sweep-end-val').textContent   = fmtFreq(sweepForm.endFreq);
+
+// Duration
+const durSlider = document.getElementById('sweep-dur-slider');
+const durInput  = document.getElementById('sweep-dur-input');
+const durVal    = document.getElementById('sweep-dur-val');
+durSlider.addEventListener('input', () => {
+  sweepForm.duration = parseFloat(durSlider.value);
+  durInput.value = sweepForm.duration.toFixed(1);
+  durVal.textContent = `${sweepForm.duration.toFixed(1)} s`;
+});
+durInput.addEventListener('change', () => {
+  const v = clamp(parseFloat(durInput.value) || 5, 0.1, 300);
+  sweepForm.duration = v;
+  durInput.value  = v.toFixed(1);
+  durSlider.value = Math.min(v, 60);
+  durVal.textContent = `${v.toFixed(1)} s`;
+});
+durVal.textContent = `${sweepForm.duration.toFixed(1)} s`;
+
+document.getElementById('sweep-loop').addEventListener('change', e => { sweepForm.loop = e.target.checked; });
+document.getElementById('sweep-log').addEventListener('change',  e => { sweepForm.logScale = e.target.checked; });
+
+// ── Sweep Start / Stop ─────────────────────────────────────────────────────────
+document.getElementById('sweep-btn').addEventListener('click', async () => {
+  const btn = document.getElementById('sweep-btn');
+  btn.disabled = true;
+  try {
+    if (state.sweep && state.sweep.active) {
+      applyStatus(await api('DELETE', '/sweep'));
+    } else {
+      applyStatus(await api('POST', '/sweep', {
+        start_freq: sweepForm.startFreq,
+        end_freq:   sweepForm.endFreq,
+        duration:   sweepForm.duration,
+        loop:       sweepForm.loop,
+        log_scale:  sweepForm.logScale,
+        waveform:   state.waveform,
+      }));
     }
+  } catch (e) { showError(e.message); btn.disabled = false; }
+});
 
-    function pressed(id, active) {
-      $(id).setAttribute("aria-pressed", String(active));
+// ── Keyboard shortcut ──────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.target !== document.body) return;
+  if (e.code === 'Space')  { e.preventDefault(); document.getElementById('start-stop').click(); }
+  if (e.code === 'KeyS')   { e.preventDefault(); document.getElementById('sweep-btn').click(); }
+});
+
+// ── Oscilloscope canvas ────────────────────────────────────────────────────────
+const canvas = document.getElementById('scope');
+const dpr = window.devicePixelRatio || 1;
+let CW, CH;
+
+function resizeCanvas() {
+  CW = canvas.offsetWidth;
+  CH = canvas.offsetHeight;
+  canvas.width  = CW * dpr;
+  canvas.height = CH * dpr;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+const ctx = canvas.getContext('2d');
+const startTs = performance.now();
+
+function drawScope(ts) {
+  const elapsed = (ts - startTs) / 1000;
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0, 0, CW, CH);
+
+  // Grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  ctx.lineWidth = 1;
+  for (const x of [CW*.25, CW*.5, CW*.75]) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, CH); ctx.stroke();
+  }
+  for (const y of [CH*.25, CH*.75]) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(CW, y); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  ctx.beginPath(); ctx.moveTo(0, CH/2); ctx.lineTo(CW, CH/2); ctx.stroke();
+
+  if (!state.running) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, CH/2); ctx.lineTo(CW, CH/2); ctx.stroke();
+    requestAnimationFrame(drawScope);
+    return;
+  }
+
+  const sweepActive = state.sweep && state.sweep.active;
+  const color = sweepActive ? '#e3b341' : '#58a6ff';
+
+  const cycles = 3.5;
+  const scrollSpeed = 0.6;
+  const phaseOffset = (elapsed * scrollSpeed) % 1.0;
+  const amp = state.amplitude;
+  const margin = 14;
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = sweepActive ? 8 : 4;
+  ctx.beginPath();
+
+  for (let px = 0; px <= CW; px++) {
+    const phase = ((px / CW * cycles) + phaseOffset) % 1.0;
+    let y;
+    switch (state.waveform) {
+      case 'sine':      y = Math.sin(2 * Math.PI * phase); break;
+      case 'triangle':  y = 2 * Math.abs(2 * phase - 1) - 1; break;
+      default:          y = phase < 0.5 ? 1 : -1;
     }
+    y *= amp;
+    const py = CH/2 - y * (CH/2 - margin);
+    px === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.shadowBlur = 0;
 
-    async function refreshState() {
-      const response = await fetch("/fmtransmitter/get_state", { cache: "no-store" });
-      if (!response.ok) throw new Error(`State request failed (${response.status})`);
-      const state = await response.json();
-      const frequency = Number(state.freq);
-      if (!Number.isFinite(frequency)) throw new Error("Transmitter returned an invalid frequency");
-      $("#frequency-display").textContent = frequency.toFixed(2);
-      if (document.activeElement !== $("#frequency-input")) $("#frequency-input").value = frequency.toFixed(2);
+  // Frequency overlay
+  const freqLabel = fmtFreq(state.frequency);
+  const ampLabel  = `${Math.round(amp * 100)}%`;
+  ctx.fillStyle = sweepActive ? 'rgba(227,179,65,0.6)' : 'rgba(88,166,255,0.5)';
+  ctx.font = `${Math.round(11 * Math.min(1, CW / 300))}px monospace`;
+  ctx.textAlign = 'right';
+  ctx.fillText(`${freqLabel}  ${ampLabel}`, CW - 8, CH - 8);
 
-      const transmitting = Number(state.txreq) === 1 || state.txreq === "TRANSMIT";
-      const mono = Number(state.mono) === 1 || state.mono === "MONO";
-      $("#transmit-state").textContent = transmitting ? "Transmitting" : "Standby";
-      $("#audio-state").textContent = mono ? "Mono" : "Stereo";
-      pressed("#tx-on", transmitting);
-      pressed("#tx-off", !transmitting);
-      pressed("#mono", mono);
-      pressed("#stereo", !mono);
-      connection.dataset.online = "true";
-      $("#connection-text").textContent = "Connected";
-      return state;
-    }
+  // Sweep progress bar on canvas
+  if (sweepActive) {
+    const progress = state.sweep.progress || 0;
+    ctx.fillStyle = 'rgba(227,179,65,0.15)';
+    ctx.fillRect(0, CH - 3, CW, 3);
+    ctx.fillStyle = 'rgba(227,179,65,0.7)';
+    ctx.fillRect(0, CH - 3, CW * progress, 3);
+  }
 
-    async function runAction(action, successMessage) {
-      if (busy) return;
-      busy = true;
-      controls.forEach((control) => { control.disabled = true; });
-      setNotice("Sending command…");
-      try {
-        const response = await fetch(action, { method: "POST" });
-        if (!response.ok) throw new Error(`Command failed (${response.status})`);
-        await refreshState();
-        setNotice(successMessage);
-      } catch (error) {
-        connection.dataset.online = "false";
-        $("#connection-text").textContent = "Connection issue";
-        setNotice(error.message || "Could not reach the transmitter", true);
-      } finally {
-        busy = false;
-        controls.forEach((control) => { control.disabled = false; });
-      }
-    }
+  requestAnimationFrame(drawScope);
+}
+requestAnimationFrame(drawScope);
 
-    $("#frequency-form").addEventListener("submit", (event) => {
-      event.preventDefault();
-      const input = $("#frequency-input");
-      const frequency = Number(input.value);
-      if (!input.reportValidity() || frequency < 76 || frequency > 108) {
-        setNotice("Enter a frequency from 76.00 to 108.00 MHz.", true);
-        return;
-      }
-      if (Math.abs(frequency * 20 - Math.round(frequency * 20)) > 0.001) {
-        setNotice("Frequency must use 50 kHz steps.", true);
-        return;
-      }
-      const value = frequency.toFixed(2);
-      runAction(`/fmtransmitter/set_freq/${encodeURIComponent(value)}`, `Frequency set to ${value} MHz`);
-    });
+// ── Boot ───────────────────────────────────────────────────────────────────────
+// Initialise sweep slider positions
+document.getElementById('sweep-start-slider').value = freqToSlider(sweepForm.startFreq);
+document.getElementById('sweep-end-slider').value   = freqToSlider(sweepForm.endFreq);
 
-    $("#step-down").addEventListener("click", () => { $("#frequency-input").stepDown(); });
-    $("#step-up").addEventListener("click", () => { $("#frequency-input").stepUp(); });
-    $("#tx-on").addEventListener("click", () => runAction("/fmtransmitter/enable_tx", "Transmitter enabled"));
-    $("#tx-off").addEventListener("click", () => runAction("/fmtransmitter/disable_tx", "Transmitter disabled"));
-    $("#stereo").addEventListener("click", () => runAction("/fmtransmitter/stereo", "Stereo mode selected"));
-    $("#mono").addEventListener("click", () => runAction("/fmtransmitter/mono", "Mono mode selected"));
-
-    refreshState().then(() => setNotice("Ready")).catch((error) => {
-      connection.dataset.online = "false";
-      $("#connection-text").textContent = "Connection issue";
-      setNotice(error.message || "Could not read transmitter state", true);
-    });
-    window.setInterval(() => {
-      if (!busy) refreshState().catch(() => {
-        connection.dataset.online = "false";
-        $("#connection-text").textContent = "Connection issue";
-      });
-    }, 5000);
-  </script>
+syncUI();
+pollStatus();
+</script>
 </body>
 </html>

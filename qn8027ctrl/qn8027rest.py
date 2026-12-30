@@ -2,9 +2,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel, Field
+from pathlib import Path
 import qn8027
 from signal_generator import main as signal_generator_service
 
+STATIC_DIR = Path(__file__).parent 
 
 class FmSettings(BaseModel):
     pa_target: int | None = Field(default=None, ge=20, le=75)
@@ -40,7 +42,7 @@ async def signal_generator_redirect():
 
 @app.get("/", include_in_schema=False)
 async def dashboard():
-    return FileResponse(signal_generator_service.STATIC_DIR / "index.html")
+    return FileResponse(STATIC_DIR / "index.html")
 
 @app.post("/fmtransmitter/reset_chip")
 async def reset_chip():
